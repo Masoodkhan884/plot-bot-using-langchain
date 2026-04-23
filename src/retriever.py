@@ -1,23 +1,18 @@
 # src/retriever.py
-import src.config as config
-
 def get_retriever(vector_store):
     """
-    Create MMR retriever from FAISS vector store
+    Create original similarity retriever from FAISS vector store (k=10).
     
     Args:
         vector_store: FAISS object
         
     Returns:
-        retriever object with MMR (k=5, fetch_k=20)
+        retriever object
     """
-    search_type = "mmr" if config.USE_MMR else None
-    
     retriever = vector_store.as_retriever(
-        search_type=search_type,
+        search_type="similarity",
         search_kwargs={
-            "k": config.RETRIEVAL_K,
-            "fetch_k": config.FETCH_K
+            "k": 10
         }
     )
 

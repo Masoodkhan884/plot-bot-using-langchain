@@ -1,30 +1,15 @@
-# ORIGINAL STATE RESTORED ✅
+# Fix Groq API Key Error - Progress Tracker
 
-All changes reversed per user feedback.
+## Plan Breakdown & Status
 
-**Deleted/Reverted:**
-- src/config.py → Removed
-- src/splitter.py → Original chunk_size=1200 
-- src/retriever.py → Original k=10 similarity
-- src/qa_chain.py → Original restrictive prompt, no debug
-- src/evaluator.py → Removed
-- faiss_index/ → Cleared (original index restored)
+### 1. [✅ COMPLETE] Create this TODO.md file
+### 2. [✅ COMPLETE] Edit src/qa_chain.py to use dotenv and pass GROQ_API_KEY
+### 3. [ ] User: Add your Groq API key to .env
+   - Get free key: https://console.groq.com/keys
+   - Line: `GROQ_API_KEY=your_key_here`
+### 4. [ ] Test: Run `python app.py` 
+   - Should load QA chain without error
+### 5. [ ] Mark complete & remove TODO.md
 
-**Status:** Project returned to pre-improvement state. RAG issues persist as diagnosed.
+**Next: Add your key to .env and test!**
 
-Ready for new task or re-approval of fixes.
-
-
-
-git init
-echo chatenv/ > .gitignore
-echo faiss_index/ >> .gitignore
-echo *.env >> .gitignore
-echo __pycache__/ >> .gitignore
-echo *.pkl >> .gitignore
-git add .gitignore
-git add .
-git commit -m "Initial commit: Plot Bot project"
-git branch -M main
-git remote add origin https://github.com/YOUR_USERNAME/REPO_NAME.git
-git push -u origin main

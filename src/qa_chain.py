@@ -1,80 +1,68 @@
 # src/qa_chain.py
-from dotenv import load_dotenv
-from langchain_core.prompts import PromptTemplate
-from langchain_groq import ChatGroq
-import src.config as config
 
-load_dotenv()
+from langchain_groq import ChatGroq
+import os
+from dotenv import load_dotenv
+
+
 
 def create_qa_chain(retriever):
     """
-    Enhanced QA chain with debug logging, context filtering, improved prompt for Poe stories.
-    
-    Returns:
-        qa_chain function
+    Create a QA function using retrieved context + Groq LLM
     """
+
+    # 🔹 Initialize LLM (update model if needed)
+    load_dotenv()
+    api_key = os.getenv("GROQ_API_KEY")
+    if not api_key:
+        raise ValueError("GROQ_API_KEY not found. Get your free key at https://console.groq.com/keys and add it to the .env file.")
     llm = ChatGroq(
-        model_name="llama-3.1-8b-instant",
-        temperature=0
+        temperature=0,
+        model_name="llama-3.3-70b-versatile",
+        groq_api_key=api_key,
     )
-    
-    prompt_template = """
-You are an expert on Edgar Allan Poe's "The Tell-Tale Heart" and related stories.
-Answer questions using ONLY the provided context chunks. For narrative/story questions, 
-make reasonable inferences from explicit details (e.g., narrator descriptions, motivations).
 
-CRITICAL RULES:
-1. If relevant information exists (even partial/distributed across chunks), provide a complete answer.
-2. Identify key story elements: narrator (main character), old man, vulture eye, murder motive, first-person perspective.
-3. ONLY say "I don't know based on the story" if NO relevant details anywhere in context.
-4. Quote directly when possible. Be precise and factual.
+    def qa_chain(query):
+        """
+        Custom QA pipeline
+        """
 
-Context Chunks:
+        # 🔹 Step 1: Retrieve relevant documents
+        docs = retriever.invoke(query)
+
+        # 🔹 Step 2: Build context (limit to top 5 chunks)
+        context = "\n\n".join([doc.page_content for doc in docs[:5]])
+
+        # 🔥 Step 3: Safety check (prevent hallucination)
+        if len(context.strip()) < 50:
+            return "I don't know based on the story."
+
+        # 🔥 Step 4: Strict prompt (VERY IMPORTANT)
+        prompt = f"""
+You are a strict AI assistant.
+
+Answer ONLY using the provided context.
+
+Rules:
+1. If the answer is not clearly present in the context → say:
+   "I don't know based on the story."
+2. Do NOT use outside knowledge.
+3. Do NOT guess.
+4. Do NOT mix multiple stories.
+5. Keep answers short and factual.
+
+Context:
 {context}
 
-Question: {question}
+Question:
+{query}
 
-Answer:"""
-    
-    prompt = PromptTemplate(
-        template=prompt_template,
-        input_variables=["context", "question"]
-    )
-    
-    def qa_chain(query):
-        if config.DEBUG_MODE:
-            print(f"\n🔍 Query: {query}")
-        
-        # Get docs with scores (FAISS similarity)
-        docs_with_scores = retriever.invoke(query)
-        
-        # Filter low-score chunks
-        filtered_docs = [
-            doc for doc in docs_with_scores 
-            if hasattr(doc, 'metadata') and doc.metadata.get('score', 0) > config.SCORE_THRESHOLD
-        ]
-        
-        if config.DEBUG_MODE:
-            print(f"📊 Retrieved {len(docs_with_scores)} chunks, filtered to {len(filtered_docs)} (threshold={config.SCORE_THRESHOLD})")
-            for i, doc in enumerate(filtered_docs[:3]):  # Show top 3
-                score = doc.metadata.get('score', 'N/A')
-                print(f"   {i+1}. Score: {score}")
-                print(f"      {doc.page_content[:200]}...")
-        
-        if not filtered_docs:
-            if config.DEBUG_MODE:
-                print("❌ No relevant chunks above threshold")
-            return "I don't know based on the story."
-        
-        # Join filtered context with clear separators
-        context = "\n\n--- CHUNK BREAK ---\n\n".join([doc.page_content for doc in filtered_docs])
-        final_prompt = prompt.format(context=context, question=query)
-        response = llm.invoke(final_prompt)
-        
-        answer = response.content
-        if config.DEBUG_MODE:
-            print(f"🤖 Answer: {answer}\n{'='*80}")
-        
-        return answer
-    
+Answer:
+"""
+
+        # 🔹 Step 5: Get response from LLM
+        response = llm.invoke(prompt)
+
+        return response.content.strip()
+
     return qa_chain

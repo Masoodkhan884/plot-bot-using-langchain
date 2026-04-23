@@ -1,12 +1,9 @@
-# src/splitter.py
 from langchain_text_splitters import RecursiveCharacterTextSplitter
-import src.config as config  # Central config
 
+# src/splitter.py
 def split_text(text: str):
     """
-    Split text into chunks optimized for RAG retrieval.
-    
-    Uses config params: CHUNK_SIZE=500, CHUNK_OVERLAP=150
+    Split text into chunks (original: chunk_size=1200).
     Sentence/paragraph-aware splitting.
     
     Args:
@@ -17,8 +14,8 @@ def split_text(text: str):
     """
     
     splitter = RecursiveCharacterTextSplitter(
-        chunk_size=config.CHUNK_SIZE,
-        chunk_overlap=config.CHUNK_OVERLAP,
+        chunk_size=1200,
+        chunk_overlap=150,
         separators=["\n\n", "\n", ". ", " ", ""],
         length_function=len
     )
